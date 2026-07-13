@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookNest - Online Bookshop</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f0eb; }
+        
+        nav {
+            background: #2c1810;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav h1 { color: #f4a261; font-size: 24px; }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 15px;
+        }
+        nav a:hover { color: #f4a261; }
+
+        .hero {
+            background: linear-gradient(135deg, #2c1810, #6b3a2a);
+            color: white;
+            text-align: center;
+            padding: 80px 20px;
+        }
+        .hero h2 { font-size: 42px; margin-bottom: 15px; }
+        .hero p { font-size: 18px; color: #f4a261; margin-bottom: 30px; }
+        .hero button {
+            background: #f4a261;
+            border: none;
+            padding: 12px 35px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            color: #2c1810;
+            font-weight: bold;
+        }
+
+        .search-bar {
+            text-align: center;
+            padding: 30px;
+            background: white;
+        }
+        .search-bar input {
+            width: 50%;
+            padding: 12px 20px;
+            border: 2px solid #2c1810;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        h3.section-title {
+            text-align: center;
+            padding: 30px;
+            font-size: 28px;
+            color: #2c1810;
+        }
+
+        .books-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 25px;
+            padding: 20px 40px 40px;
+        }
+
+        .book-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .book-card:hover { transform: translateY(-5px); }
+        .book-card .cover {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, #2c1810, #f4a261);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+        .book-card h4 { color: #2c1810; margin-bottom: 5px; }
+        .book-card p { color: #888; font-size: 13px; margin-bottom: 8px; }
+        .book-card .price { color: #f4a261; font-weight: bold; font-size: 18px; }
+        .book-card button {
+            margin-top: 10px;
+            background: #2c1810;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .book-card button:hover { background: #f4a261; color: #2c1810; }
+
+        footer {
+            background: #2c1810;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>📚 BookNest</h1>
+    <div>
+        <a href="index.html">Home</a>
+        <a href="login.html">Login</a>
+        <a href="cart.html">🛒 Cart</a>
+        <a href="recommend.html">🤖 AI Pick</a>
+    </div>
+</nav>
+
+<div class="hero">
+    <h2>Find Your Next Favorite Book</h2>
+    <p>Your next great read is just a click away! 🛍️📚</p>
+    <button onclick="document.querySelector('.books-grid').scrollIntoView()">
+        Browse Books
+    </button>
+</div>
+
+<div class="search-bar">
+    <input type="text" id="searchInput" 
+           placeholder="🔍 Search by title or author..." 
+           onkeyup="searchBooks()">
+</div>
+
+<h3 class="section-title">📖 Our Collection</h3>
+
+<div class="books-grid" id="booksGrid"></div>
+
+<footer>
+    <p>© 2026 BookNest. Made with ❤️ by Javeriya</p>
+</footer>
+
+<script>
+const API = 'http://localhost:8083/api';
+    let allBooks = [];
+
+    async function loadBooks() {
+        try {
+            const res = await fetch(`${API}/books`);
+            allBooks = await res.json();
+            displayBooks(allBooks);
+        } catch(e) {
+            document.getElementById('booksGrid').innerHTML = 
+                '<p style="text-align:center;color:red">Could not load books!</p>';
+        }
+    }
+
+    function displayBooks(books) {
+        const grid = document.getElementById('booksGrid');
+        if(books.length === 0) {
+            grid.innerHTML = '<p style="text-align:center">No books found!</p>';
+            return;
+        }
+        grid.innerHTML = books.map(book => `
+            <div class="book-card">
+        <div class="cover" style="padding:0;overflow:hidden">
+        <img src="${book.coverImage}" 
+             style="width:100%;height:100%;object-fit:cover;border-radius:8px"
+             onerror="this.parentElement.innerHTML='📚'">
+    </div>
+                <h4>${book.title}</h4>
+                <p>${book.author}</p>
+                <p style="color:#666;font-size:12px">${book.genre}</p>
+                <div class="price">₹${book.price}</div>
+                <button onclick="addToCart(${book.bookId})">
+                    Add to Cart
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function searchBooks() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = allBooks.filter(b => 
+            b.title.toLowerCase().includes(query) || 
+            b.author.toLowerCase().includes(query)
+        );
+        displayBooks(filtered);
+    }
+
+    function addToCart(bookId) {
+        const userId = localStorage.getItem('userId');
+        if(!userId) {
+            alert('Please login first!');
+            window.location.href = 'login.html';
+            return;
+        }
+        fetch(`${API}/cart/add?userId=${userId}&bookId=${bookId}&quantity=1`, {
+            method: 'POST'
+        }).then(() => alert('Added to cart! 🛒'));
+    }
+
+    loadBooks();
+</script>
+
+</body>
+</html>

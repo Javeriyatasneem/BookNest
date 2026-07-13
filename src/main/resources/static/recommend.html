@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookNest - AI Book Recommender</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f0eb; }
+
+        nav {
+            background: #2c1810;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav h1 { color: #f4a261; font-size: 24px; }
+        nav a { color: white; text-decoration: none; margin-left: 20px; }
+        nav a:hover { color: #f4a261; }
+
+        .hero {
+            background: linear-gradient(135deg, #2c1810, #6b3a2a);
+            color: white;
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .hero h2 { font-size: 36px; margin-bottom: 10px; }
+        .hero p { color: #f4a261; font-size: 16px; }
+
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .search-box h3 {
+            color: #2c1810;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+        }
+        .search-box input:focus { border-color: #f4a261; }
+
+        .search-box button {
+            padding: 12px 25px;
+            background: #2c1810;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .search-box button:hover { background: #f4a261; color: #2c1810; }
+
+        .genre-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .genre-tag {
+            padding: 6px 16px;
+            background: #f5f0eb;
+            border: 1px solid #2c1810;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #2c1810;
+            transition: all 0.2s;
+        }
+        .genre-tag:hover {
+            background: #2c1810;
+            color: white;
+        }
+
+        .result-box {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .result-box h3 {
+            color: #2c1810;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #f4a261;
+            padding-bottom: 10px;
+        }
+
+        .ai-response {
+            color: #444;
+            line-height: 1.8;
+            font-size: 15px;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #888;
+            display: none;
+        }
+        .loading span {
+            font-size: 30px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .book-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .mini-card {
+            background: #f5f0eb;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid #eee;
+        }
+        .mini-card .emoji { font-size: 30px; margin-bottom: 8px; }
+        .mini-card h4 { font-size: 13px; color: #2c1810; margin-bottom: 4px; }
+        .mini-card p { font-size: 11px; color: #888; }
+        .mini-card .price { color: #f4a261; font-weight: bold; margin-top: 5px; }
+        .mini-card button {
+            margin-top: 8px;
+            background: #2c1810;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 11px;
+            width: 100%;
+        }
+
+        footer {
+            background: #2c1810;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>📚 BookNest</h1>
+    <div>
+        <a href="index.html">Home</a>
+        <a href="login.html">Login</a>
+        <a href="cart.html">🛒 Cart</a>
+        <a href="recommend.html">🤖 AI Pick</a>
+    </div>
+</nav>
+
+<div class="hero">
+    <h2>🤖 AI Book Recommender</h2>
+    <p>Tell us your mood, genre or a book you loved — we'll find your next read!</p>
+</div>
+
+<div class="container">
+    <div class="search-box">
+        <h3>What are you in the mood for?</h3>
+        <div class="input-row">
+            <input type="text" id="userInput" 
+                   placeholder="e.g. dark romance, something thrilling, like Atomic Habits...">
+            <button onclick="getRecommendation()">🤖 Ask AI</button>
+        </div>
+        <div class="genre-tags">
+            <span class="genre-tag" onclick="quickSearch('Dark Romance')">🖤 Dark Romance</span>
+            <span class="genre-tag" onclick="quickSearch('Fantasy')">🧙 Fantasy</span>
+            <span class="genre-tag" onclick="quickSearch('Self Help')">💪 Self Help</span>
+            <span class="genre-tag" onclick="quickSearch('Finance')">💰 Finance</span>
+            <span class="genre-tag" onclick="quickSearch('Fiction')">📖 Fiction</span>
+            <span class="genre-tag" onclick="quickSearch('Sci-Fi')">🚀 Sci-Fi</span>
+            <span class="genre-tag" onclick="quickSearch('Classic')">🏛️ Classic</span>
+            <span class="genre-tag" onclick="quickSearch('Romance')">💕 Romance</span>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <span>⚙️</span>
+        <p>AI is thinking...</p>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <h3>🤖 AI Recommendations</h3>
+        <div class="ai-response" id="aiResponse"></div>
+        <div class="book-cards" id="matchedBooks"></div>
+    </div>
+</div>
+
+<footer>
+    <p>© 2026 BookNest. Made with ❤️ by Javeriya</p>
+</footer>
+
+<script>
+const GROQ_API_KEY = 'YOUR API KEY';
+    const API = 'http://localhost:8083/api';
+    let allBooks = [];
+
+    // Load all books from database
+    async function loadBooks() {
+        const res = await fetch(`${API}/books`);
+        allBooks = await res.json();
+    }
+
+    function quickSearch(genre) {
+        document.getElementById('userInput').value = genre;
+        getRecommendation();
+    }
+
+    async function getRecommendation() {
+        const input = document.getElementById('userInput').value.trim();
+        if (!input) {
+            alert('Please tell us what you are looking for!');
+            return;
+        }
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('resultBox').style.display = 'none';
+
+        // Build book list for AI context
+        const bookList = allBooks.map(b =>
+            `- ${b.title} by ${b.author} (${b.genre}) - ₹${b.price} - ${b.description}`
+        ).join('\n');
+
+        const prompt = `You are a helpful book recommender for an online bookshop called BookNest.
+
+Here are the books available in our store:
+${bookList}
+
+The user is looking for: "${input}"
+
+Based on what the user wants, recommend 2-3 books from the list above that best match.
+For each book give:
+1. Book name and author
+2. Why it matches what they want (1-2 sentences)
+3. A one line mood description
+
+Be friendly, warm and enthusiastic! Keep it concise.`;
+
+        try {
+        	const res = await fetch(`${API}/ai/recommend`, {
+        	    method: 'POST',
+        	    headers: { 'Content-Type': 'application/json' },
+        	    body: JSON.stringify({ prompt: prompt })
+        	});
+
+        	const data = await res.json();
+        	console.log('API Response:', JSON.stringify(data));
+        	const aiText = data.choices[0].message.content;                                                                                                                                                                                                                                                                                                                                                                                                        
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('resultBox').style.display = 'block';
+            document.getElementById('aiResponse').textContent = aiText;
+
+            // Show matching books from database
+            const matchedBooks = allBooks.filter(book =>
+                aiText.toLowerCase().includes(book.title.toLowerCase())
+            );
+
+            if (matchedBooks.length > 0) {
+                document.getElementById('matchedBooks').innerHTML = matchedBooks.map(book => `
+                    <div class="mini-card">
+                        <div class="emoji">📚</div>
+                        <h4>${book.title}</h4>
+                        <p>${book.author}</p>
+                        <div class="price">₹${book.price}</div>
+                        <button onclick="addToCart(${book.bookId})">Add to Cart</button>
+                    </div>
+                `).join('');
+            }
+
+        } catch(e) {
+            document.getElementById('loading').style.display = 'none';
+            alert('Something went wrong! Try again.');
+            console.error(e);
+        }
+    }
+
+    function addToCart(bookId) {
+        const userId = localStorage.getItem('userId');
+        if (!userId) {
+            alert('Please login first!');
+            window.location.href = 'login.html';
+            return;
+        }
+        fetch(`${API}/cart/add?userId=${userId}&bookId=${bookId}&quantity=1`, {
+            method: 'POST'
+        }).then(() => alert('Added to cart! 🛒'));
+    }
+
+    loadBooks();
+</script>
+
+</body>
+</html>

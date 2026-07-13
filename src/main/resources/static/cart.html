@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookNest - Cart</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f0eb; }
+
+        nav {
+            background: #2c1810;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav h1 { color: #f4a261; font-size: 24px; }
+        nav a { color: white; text-decoration: none; margin-left: 20px; }
+        nav a:hover { color: #f4a261; }
+
+        h2 {
+            text-align: center;
+            padding: 30px;
+            color: #2c1810;
+            font-size: 28px;
+        }
+
+        .cart-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .cart-item {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+
+        .cart-item .cover {
+            width: 70px;
+            height: 90px;
+            background: linear-gradient(135deg, #2c1810, #f4a261);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            flex-shrink: 0;
+        }
+
+        .cart-item .info { flex: 1; }
+        .cart-item h4 { color: #2c1810; font-size: 18px; margin-bottom: 5px; }
+        .cart-item p { color: #888; font-size: 14px; }
+        .cart-item .price { color: #f4a261; font-weight: bold; font-size: 18px; margin-top: 5px; }
+
+        .cart-item button {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .cart-item button:hover { background: #cc0000; }
+
+        .empty-cart {
+            text-align: center;
+            padding: 60px;
+            color: #888;
+        }
+        .empty-cart div { font-size: 60px; margin-bottom: 15px; }
+
+        .summary {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+        .summary h3 { color: #2c1810; margin-bottom: 15px; font-size: 20px; }
+        .summary .row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #555;
+        }
+        .summary .total {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 20px;
+            color: #2c1810;
+            border-top: 2px solid #eee;
+            padding-top: 15px;
+            margin-top: 10px;
+        }
+        .checkout-btn {
+            width: 100%;
+            padding: 15px;
+            background: #2c1810;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        .checkout-btn:hover { background: #f4a261; color: #2c1810; }
+
+        footer {
+            background: #2c1810;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>📚 BookNest</h1>
+    <div>
+        <a href="index.html">Home</a>
+        <a href="login.html">Login</a>
+        <a href="cart.html">🛒 Cart</a>
+    </div>
+</nav>
+
+<h2>🛒 Your Cart</h2>
+
+<div class="cart-container">
+    <div id="cartItems"></div>
+    <div id="cartSummary"></div>
+</div>
+
+<footer>
+    <p>© 2026 BookNest. Made with ❤️ by Javeriya</p>
+</footer>
+
+<script>
+    const API = 'http://localhost:8083/api';
+    const userId = localStorage.getItem('userId');
+
+    async function loadCart() {
+        if(!userId) {
+            document.getElementById('cartItems').innerHTML = `
+                <div class="empty-cart">
+                    <div>🔐</div>
+                    <h3>Please login to view your cart</h3>
+                    <br>
+                    <a href="login.html" style="color:#f4a261">Go to Login</a>
+                </div>`;
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API}/cart/${userId}`);
+            const items = await res.json();
+
+            if(items.length === 0) {
+                document.getElementById('cartItems').innerHTML = `
+                    <div class="empty-cart">
+                        <div>📭</div>
+                        <h3>Your cart is empty!</h3>
+                        <br>
+                        <a href="index.html" style="color:#f4a261">Browse Books</a>
+                    </div>`;
+                return;
+            }
+
+            let total = 0;
+            document.getElementById('cartItems').innerHTML = items.map(item => {
+                total += item.book.price * item.quantity;
+                return `
+                <div class="cart-item">
+                    <div class="cover">📚</div>
+                    <div class="info">
+                        <h4>${item.book.title}</h4>
+                        <p>${item.book.author}</p>
+                        <p>Quantity: ${item.quantity}</p>
+                        <div class="price">₹${item.book.price}</div>
+                    </div>
+                    <button onclick="removeItem(${item.cartId})">Remove</button>
+                </div>`;
+            }).join('');
+
+            document.getElementById('cartSummary').innerHTML = `
+                <div class="summary">
+                    <h3>Order Summary</h3>
+                    <div class="row"><span>Subtotal</span><span>₹${total}</span></div>
+                    <div class="row"><span>Delivery</span><span style="color:green">FREE</span></div>
+                    <div class="total"><span>Total</span><span>₹${total}</span></div>
+                    <button class="checkout-btn" onclick="checkout(${total})">
+                        Place Order 🎉
+                    </button>
+                </div>`;
+
+        } catch(e) {
+            console.error(e);
+        }
+    }
+
+    async function removeItem(cartId) {
+        await fetch(`${API}/cart/${cartId}`, { method: 'DELETE' });
+        loadCart();
+    }
+
+    async function checkout(total) {
+        try {
+            await fetch(`${API}/orders/place?userId=${userId}&totalAmount=${total}`, {
+                method: 'POST'
+            });
+            alert('Order placed successfully! 🎉📚');
+            await fetch(`${API}/cart/${userId}`).then(r => r.json())
+                .then(items => items.forEach(i => 
+                    fetch(`${API}/cart/${i.cartId}`, {method:'DELETE'})
+                ));
+            loadCart();
+        } catch(e) {
+            alert('Something went wrong!');
+        }
+    }
+
+    loadCart();
+</script>
+
+</body>
+</html>
